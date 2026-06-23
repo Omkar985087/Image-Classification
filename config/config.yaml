@@ -1,0 +1,88 @@
+# ==============================================================================
+# CIFAR-100 Image Classification — Configuration
+# ==============================================================================
+
+# --- Data & Preprocessing ---
+data:
+  dataset: "cifar100"
+  data_dir: "./data/cifar100"
+  batch_size: 128
+  num_workers: 4
+  val_split: 0.1          # 10% of training set for validation
+  pin_memory: true
+
+# --- Augmentation (OpenCV pipeline) ---
+augmentation:
+  resize_to: 36            # Resize before random crop
+  crop_size: 32            # Final crop size
+  horizontal_flip_prob: 0.5
+  color_jitter:
+    brightness: 0.2
+    contrast: 0.2
+    saturation: 0.2
+  normalize:
+    mean: [0.5071, 0.4867, 0.4408]   # CIFAR-100 channel means
+    std:  [0.2675, 0.2565, 0.2761]   # CIFAR-100 channel stds
+
+# --- Custom CNN ---
+custom_cnn:
+  conv_channels: [64, 128, 256]
+  fc_dim: 512
+  dropout: 0.3
+  num_classes: 100
+
+# --- ResNet-18 Transfer Learning ---
+resnet:
+  pretrained: true
+  num_classes: 100
+  freeze_layers: ["conv1", "bn1", "layer1", "layer2", "layer3"]
+  unfreeze_epoch: 10       # Progressively unfreeze after this epoch
+  lr_backbone: 0.0001
+  lr_head: 0.001
+
+# --- Training ---
+training:
+  epochs: 30
+  seed: 42
+  gradient_clip_norm: 1.0
+
+  # Optimizer settings per model
+  custom_cnn:
+    optimizer: "adam"
+    lr: 0.001
+    weight_decay: 0.0001
+    scheduler: "cosine"
+    label_smoothing: 0.1
+
+  resnet:
+    optimizer: "sgd"
+    lr: 0.01
+    momentum: 0.9
+    weight_decay: 0.0005
+    scheduler: "cosine"
+    label_smoothing: 0.1
+
+  early_stopping:
+    enabled: true
+    patience: 7
+    min_delta: 0.001
+
+# --- Checkpointing ---
+checkpointing:
+  save_best: true
+  save_dir: "./experiments/checkpoints"
+
+# --- WandB ---
+wandb:
+  enabled: true
+  project: "cifar100-classification"
+  entity: null             # Set your WandB username or team
+  tags: ["cifar100", "cnn", "transfer-learning"]
+  log_gradients: false
+  log_freq: 10             # Log every N batches
+
+# --- Output ---
+output:
+  plot_dir: "./outputs"
+  dpi: 150
+  format: "png"
